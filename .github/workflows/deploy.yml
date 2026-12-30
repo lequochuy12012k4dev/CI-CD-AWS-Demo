@@ -50,7 +50,8 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
             set -e
-            mkdir -p /opt/demo-web
+            sudo mkdir -p /opt/demo-web
+            sudo chown -R "$(whoami):$(whoami)" /opt/demo-web
             cd /opt/demo-web
 
             IMAGE_LOWER=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
