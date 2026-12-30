@@ -15,6 +15,18 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Docker meta
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=
+
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
@@ -27,9 +39,8 @@ jobs:
         with:
           context: .
           push: true
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}:latest
-            ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
 
       - name: Deploy to AWS EC2
         uses: appleboy/ssh-action@v1.2.0
@@ -42,12 +53,15 @@ jobs:
             mkdir -p /opt/demo-web
             cd /opt/demo-web
 
-            echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
+            IMAGE_LOWER=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+            GHCR_USER_LOWER=$(echo "${{ secrets.GHCR_USERNAME }}" | tr '[:upper:]' '[:lower:]')
 
-            cat << 'EOF' > docker-compose.yml
+            echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${GHCR_USER_LOWER}" --password-stdin
+
+            cat << EOF > docker-compose.yml
             services:
               web:
-                image: ghcr.io/${{ secrets.GHCR_USERNAME }}/${{ secrets.REPO_NAME }}:latest
+                image: ${IMAGE_LOWER}:latest
                 container_name: demo-web
                 restart: unless-stopped
                 ports:
