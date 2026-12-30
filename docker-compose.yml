@@ -1,0 +1,7 @@
+services:
+  web:
+    image: ghcr.io/${GITHUB_OWNER}/${REPO_NAME}:latest
+    container_name: demo-web
+    restart: unless-stopped
+    ports:
+      - "80:80"
